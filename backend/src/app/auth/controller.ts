@@ -4,8 +4,8 @@ import { signinPayloadModel, signupPayloadModel } from './models.js'
 import { db } from '../../db/index.js'
 import { usersTable } from '../../db/schema/user.schema.js'
 import { eq } from 'drizzle-orm'
-// import { createUserToken } from './utils/token'
-// import type { UserTokenPayload } from './utils/token'
+import { createUserToken } from './utils/token.js'
+import type { UserTokenPayload } from './utils/token.js'
 
 class AuthenticationController {
     public async handleSignup(req: Request, res: Response) {
@@ -48,9 +48,9 @@ class AuthenticationController {
 
         if (userSelect.password !== hash) return res.status(400).json({ message: `email or password is incorrect` })
 
-        // const token = createUserToken({ id: userSelect.id })
+        const token = createUserToken({ id: userSelect.id })
 
-        return res.json({ message: 'Signin Success', data: { token:1 } })
+        return res.json({ message: 'Signin Success', data: { token } })
 
     }
 
