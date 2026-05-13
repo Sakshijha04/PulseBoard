@@ -32,39 +32,39 @@ class AuthenticationController {
         return res.status(201).json({ message: 'user has been created successfully', data: { id: result?.id } })
     }
 
-    // public async handleSignin(req: Request, res: Response) {
-    //     const validationResult = await signinPayloadModel.safeParseAsync(req.body)
+    public async handleSignin(req: Request, res: Response) {
+        const validationResult = await signinPayloadModel.safeParseAsync(req.body)
 
-    //     if (validationResult.error) return res.status(400).json({ message: 'body validation failed', error: validationResult.error.issues })
+        if (validationResult.error) return res.status(400).json({ message: 'body validation failed', error: validationResult.error.issues })
 
-    //     const { email, password } = validationResult.data
+        const { email, password } = validationResult.data
 
-    //     const [userSelect] = await db.select().from(usersTable).where(eq(usersTable.email, email))
+        const [userSelect] = await db.select().from(usersTable).where(eq(usersTable.email, email))
 
-    //     if (!userSelect) return res.status(404).json({ message: `user with email ${email} does not exists` })
+        if (!userSelect) return res.status(404).json({ message: `user with email ${email} does not exists` })
 
-    //     const salt = userSelect.salt!
-    //     const hash = createHmac('sha256', salt).update(password).digest('hex')
+        const salt = userSelect.salt!
+        const hash = createHmac('sha256', salt).update(password).digest('hex')
 
-    //     if (userSelect.password !== hash) return res.status(400).json({ message: `email or password is incorrect` })
+        if (userSelect.password !== hash) return res.status(400).json({ message: `email or password is incorrect` })
 
-    //     const token = createUserToken({ id: userSelect.id })
+        // const token = createUserToken({ id: userSelect.id })
 
-    //     return res.json({ message: 'Signin Success', data: { token } })
+        return res.json({ message: 'Signin Success', data: { token:1 } })
 
-    // }
+    }
 
-    // public async handleMe(req: Request, res: Response) {
-    //     // @ts-ignore
-    //     const { id } = req.user! as UserTokenPayload
+    public async handleMe(req: Request, res: Response) {
+        // @ts-ignore
+        const { id } = req.user! as UserTokenPayload
 
-    //     const [userResult] = await db.select().from(usersTable).where(eq(usersTable.id, id))
+        const [userResult] = await db.select().from(usersTable).where(eq(usersTable.id, id))
 
-    //     return res.json({
-    //         username:userResult?.username,
-    //         email: userResult?.email
-    //     })
-    // }
+        return res.json({
+            username:userResult?.username,
+            email: userResult?.email
+        })
+    }
 }
 
 export default AuthenticationController
