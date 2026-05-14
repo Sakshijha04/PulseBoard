@@ -4,7 +4,7 @@ import { createApplication } from './app/index.js'
 async function main() {
     try {
         const server = createServer(createApplication())
-        const PORT: number = 8080
+        const PORT: number = Number(process.env.PORT)||8080
 
         server.listen(PORT, () => {
             console.log(`Http server is running on PORT ${PORT}`)

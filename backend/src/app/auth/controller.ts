@@ -4,8 +4,9 @@ import { signinPayloadModel, signupPayloadModel } from './models.js'
 import { db } from '../../db/index.js'
 import { usersTable } from '../../db/schema/user.schema.js'
 import { eq } from 'drizzle-orm'
-import { createUserToken } from './utils/token.js'
+import { generateRefreshToken, generateAccessToken, verifyAccessToken, verifyRefreshToken, hashedToken } from './utils/token.js'
 import type { UserTokenPayload } from './utils/token.js'
+
 
 class AuthenticationController {
     public async handleSignup(req: Request, res: Response) {
@@ -48,10 +49,54 @@ class AuthenticationController {
 
         if (userSelect.password !== hash) return res.status(400).json({ message: `email or password is incorrect` })
 
-        const token = createUserToken({ id: userSelect.id })
+        //const token = createUserToken({ id: userSelect.id })
+        const accessToken = generateAccessToken({ id: userSelect.id })
+        const refreshToken = generateRefreshToken({ id: userSelect.id })
 
-        return res.json({ message: 'Signin Success', data: { token } })
+        await db
+            .update(usersTable)
+            .set({
+                refreshToken: hashedToken(refreshToken)
+            })
+            .where(eq(usersTable.id, userSelect.id))
 
+        userSelect.refreshToken = hashedToken(refreshToken)
+
+        return res.json({ message: 'Signin Success', data: { accessToken, refreshToken } })
+
+    }
+
+    public async handleRefresh(req: Request, res: Response) {
+        const { refreshToken } = req.body
+
+        if (!refreshToken)
+            return res.status(401).json({ message: "Refresh token missing" })
+
+        try {
+            const decoded = verifyRefreshToken(refreshToken) as UserTokenPayload
+
+            const [user] = await db
+                .select()
+                .from(usersTable)
+                .where(eq(usersTable.id, decoded.id))
+
+            if (!user)
+                return res.status(401).json({ message: "User not found" })
+
+            // compare hashed token with DB
+            if (user.refreshToken !== hashedToken(refreshToken)) {
+                return res.status(401).json({ message: "Invalid refresh token" })
+            }
+
+            const newAccessToken = generateAccessToken({ id: user.id })
+
+            return res.json({
+                accessToken: newAccessToken
+            })
+
+        } catch (err) {
+            return res.status(401).json({ message: "Invalid refresh token" })
+        }
     }
 
     public async handleMe(req: Request, res: Response) {
@@ -61,9 +106,21 @@ class AuthenticationController {
         const [userResult] = await db.select().from(usersTable).where(eq(usersTable.id, id))
 
         return res.json({
-            username:userResult?.username,
+            username: userResult?.username,
             email: userResult?.email
         })
+    }
+
+    public async handleLogout(req: Request, res: Response) {
+        // @ts-ignore
+        const { id } = req.user!
+
+        await db
+            .update(usersTable)
+            .set({ refreshToken: null })
+            .where(eq(usersTable.id, id))
+
+        return res.status(200).json({ message: "Logged out" })
     }
 }
 
