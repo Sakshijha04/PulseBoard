@@ -4,7 +4,7 @@ import PollAnalytics, {
   type AnalyticsData,
 } from "../components/PollAnalytics";
 import api from "../services/api";
-import { pollEndpoints } from "../services/endpoints";
+import { authEndpoints, pollEndpoints } from "../services/endpoints";
 import socket from "../services/socket";
 
 type PollSummary = {
@@ -294,6 +294,16 @@ const Dashboard = () => {
     }
   };
 
+  const handleLogout = async () => {
+    try {
+      await api.post(authEndpoints.logout);
+    } finally {
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("refreshToken");
+      window.location.href = "/login";
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#f5f7f8]">
       <header className="sticky top-0 z-10 border-b border-gray-200/80 bg-white/90 backdrop-blur">
@@ -301,7 +311,11 @@ const Dashboard = () => {
           <PulseLogo />
 
           <div className="flex items-center gap-3">
-            <button className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-[12px] font-medium text-gray-600 shadow-[0_1px_3px_rgba(0,0,0,0.05)] transition hover:border-red-200 hover:bg-red-50 hover:text-red-500 sm:px-4 sm:text-[13px]">
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-[12px] font-medium text-gray-600 shadow-[0_1px_3px_rgba(0,0,0,0.05)] transition hover:border-red-200 hover:bg-red-50 hover:text-red-500 sm:px-4 sm:text-[13px]"
+            >
               Logout
             </button>
             <ProfileControl />

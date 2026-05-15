@@ -2,6 +2,7 @@ export const authEndpoints = {
   signIn: "/auth/sign-in",
   signUp: "/auth/sign-up",
   refresh: "/auth/refresh",
+  logout: "/auth/logout",
 };
 
 export const pollEndpoints = {
