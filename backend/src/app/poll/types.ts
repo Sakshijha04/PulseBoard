@@ -1,8 +1,10 @@
 export interface PollOption {
+    optionId?:string
     text: string
 }
 
 export interface PollQuestion {
+    questionId?:string
     questionText: string
 
     required: boolean
