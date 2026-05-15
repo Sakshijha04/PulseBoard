@@ -8,6 +8,21 @@ export function createApplication():Express{
     const app=express()
 
     //middlewares
+    app.use((req, res, next) => {
+        const allowedOrigins = ['http://localhost:5173', 'http://127.0.0.1:5173']
+        const origin = req.headers.origin
+
+        if (origin && allowedOrigins.includes(origin)) {
+            res.header('Access-Control-Allow-Origin', origin)
+        }
+
+        res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization')
+        res.header('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS')
+
+        if (req.method === 'OPTIONS') return res.sendStatus(204)
+
+        next()
+    })
     app.use(express.json())
     app.use(authenticationMiddleware())
 

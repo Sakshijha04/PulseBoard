@@ -544,6 +544,31 @@ class PollService {
                         )
                     )
 
+            const formattedOptions =
+                []
+
+            for (const option of options) {
+
+                const answerCount =
+                    poll.isPublished
+                        ? await db
+                            .select()
+                            .from(answersTable)
+                            .where(
+                                eq(
+                                    answersTable.optionId,
+                                    option.optionId
+                                )
+                            )
+                        : []
+
+                formattedOptions.push({
+                    ...option,
+                    count:
+                        answerCount.length
+                })
+            }
+
 
             formattedQuestions.push({
 
@@ -557,6 +582,7 @@ class PollService {
                     question.required,
 
                 options
+                    : formattedOptions
             })
         }
 
@@ -764,7 +790,66 @@ class PollService {
                 )
 
 
-        // SOCKET EVENT
+        const analytics:
+            any[] = []
+
+        for (const question of questions) {
+
+            const options =
+                await db
+                    .select()
+                    .from(optionsTable)
+                    .where(
+                        eq(
+                            optionsTable.questionId,
+                            question.questionId
+                        )
+                    )
+
+            const optionStats =
+                []
+
+            for (const option of options) {
+
+                const answerCount =
+                    await db
+                        .select()
+                        .from(answersTable)
+                        .where(
+                            eq(
+                                answersTable.optionId,
+                                option.optionId
+                            )
+                        )
+
+                optionStats.push({
+                    optionId:
+                        option.optionId,
+                    text:
+                        option.text,
+                    count:
+                        answerCount.length
+                })
+            }
+
+            analytics.push({
+                questionId:
+                    question.questionId,
+                questionText:
+                    question.questionText,
+                required:
+                    question.required,
+                totalAnswers:
+                    optionStats.reduce(
+                        (acc, o) =>
+                            acc + o.count,
+                        0
+                    ),
+                options:
+                    optionStats
+            })
+        }
+
 
         io.to(pollId).emit(
 
@@ -774,8 +859,20 @@ class PollService {
 
                 pollId,
 
-                totalResponses:
-                    allResponses.length
+                analytics: {
+                    pollId:
+                        poll.pollId,
+                    title:
+                        poll.title,
+                    typeOfRespondents:
+                        poll.typeOfRespondents,
+                    isPublished:
+                        poll.isPublished,
+                    totalResponses:
+                        allResponses.length,
+                    questions:
+                        analytics
+                }
             }
         )
 
@@ -866,6 +963,13 @@ class PollService {
                     )
                 )
                 .returning()
+
+        io.to(pollId).emit(
+            'poll-published',
+            {
+                pollId
+            }
+        )
 
 
         return {

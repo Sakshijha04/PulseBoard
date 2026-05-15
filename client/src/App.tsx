@@ -1,13 +1,30 @@
+// src/App.tsx
 
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { routesConfig, type RouteConfig } from "./routes/routesConfig";
 
-function App() {
-  
+function renderRoutes(routes: RouteConfig[]) {
+  return routes.map((route, index) => {
+    const Component = route.component;
 
-  return (
-    <>
-      <h1 className="text-xl text-red-600 font-bold">PulseBoard</h1>
-    </>
-  )
+    return (
+      <Route
+        key={index}
+        path={route.path}
+        element={<Component {...(route.props ?? {})} />}
+      >
+        {route.children && renderRoutes(route.children)}
+      </Route>
+    );
+  });
 }
 
-export default App
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>{renderRoutes(routesConfig)}</Routes>
+    </BrowserRouter>
+  );
+}
+
+export default App;
